@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Live Event Photo Gallery</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/theme.css" />
+  <link rel="stylesheet" href="css/gallery.css" />
+</head>
+<body>
+  <!-- แถบหัวเว็บหลัก -->
+  <header class="gallery-header">
+    <div class="container header-inner">
+      <div class="brand-block">
+        <div class="brand-mark" aria-hidden="true">📸</div>
+        <div class="brand-text">
+          <h1 id="eventTitle" class="event-title">กำลังโหลดงานอีเวนต์...</h1>
+          <p id="eventMeta" class="event-meta">กรุณารอสักครู่</p>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <button id="refreshBtn" class="btn btn-sm btn-header-ghost" type="button" title="อัปเดตภาพล่าสุด">
+          🔄 <span class="hide-xs">อัปเดตภาพ</span>
+        </button>
+        <button id="userStatusBtn" class="btn btn-sm btn-user-pill" type="button" title="จัดการข้อมูลผู้ใช้งาน">
+          👤 <span id="userStatusLabel">เข้าสู่ระบบ</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- แถบนำทางหลัก (แกลเลอรี + แท็บส่วนตัว) -->
+    <nav class="container main-tabs" aria-label="เมนูหลัก">
+      <button class="main-tab active" data-tab="gallery" type="button">
+        🖼️ ภาพทั้งหมด <span id="tabCountGallery" class="tab-count">0</span>
+      </button>
+      <button class="main-tab" data-tab="stars" type="button">
+        ⭐ ติดดาว <span id="tabCountStars" class="tab-count">0</span>
+      </button>
+      <button class="main-tab" data-tab="downloads" type="button">
+        ⬇️ ดาวน์โหลด <span id="tabCountDownloads" class="tab-count">0</span>
+      </button>
+      <button class="main-tab" data-tab="searches" type="button">
+        🔍 ประวัติค้นหา <span id="tabCountSearches" class="tab-count">0</span>
+      </button>
+    </nav>
+  </header>
+
+  <!-- พื้นที่เนื้อหาหลัก -->
+  <main class="container gallery-main">
+    <!-- แถบแจ้งเตือนสำหรับ Guest -->
+    <div id="guestBanner" class="guest-banner hidden">
+      <div class="guest-banner-text">
+        <strong>โหมด Guest:</strong> คุณสามารถกดหัวใจ ดาวน์โหลด และติดดาวเก็บชั่วคราวในเครื่องนี้ได้
+        หากต้องการเก็บประวัติไว้เปิดดูข้ามเครื่อง สามารถกรอกเบอร์โทรได้เลย
+      </div>
+      <button id="guestBannerLoginBtn" class="btn btn-sm btn-primary" type="button">กรอกเบอร์โทร</button>
+    </div>
+
+    <!-- หน้าแจ้งเตือนเมื่อปิดงาน / ไม่พบงาน / ยังไม่ตั้งค่า API -->
+    <section id="statusScreen" class="status-screen hidden">
+      <div class="status-card">
+        <div id="statusIcon" class="status-icon">🔒</div>
+        <h2 id="statusHeading" class="status-heading">ไม่สามารถเข้าถึงงานนี้ได้</h2>
+        <p id="statusMessage" class="status-message"></p>
+        <button id="statusRetryBtn" class="btn btn-primary hidden" type="button">ลองใหม่อีกครั้ง</button>
+      </div>
+    </section>
+
+    <!-- ส่วนควบคุมค้นหา + หมวดหมู่ + เรียงลำดับ (แสดงในแท็บภาพทั้งหมด) -->
+    <section id="galleryControls" class="controls-bar">
+      <form id="searchForm" class="search-box" autocomplete="off">
+        <span class="search-icon" aria-hidden="true">🔍</span>
+        <input
+          id="searchInput"
+          class="search-input"
+          type="search"
+          placeholder="ค้นหาชื่อไฟล์ภาพ หรือชื่อหมวดหมู่..."
+          aria-label="ค้นหาภาพ"
+        />
+        <button id="clearSearchBtn" class="search-clear hidden" type="button" aria-label="ล้างคำค้นหา">✕</button>
+        <button class="btn btn-sm btn-primary search-submit" type="submit">ค้นหา</button>
+      </form>
+
+      <div class="sort-wrap">
+        <label for="sortSelect" class="sr-only">เรียงลำดับภาพ</label>
+        <select id="sortSelect" class="form-select sort-select">
+          <option value="latest">เรียงตาม: ล่าสุดก่อน</option>
+          <option value="hearts">เรียงตาม: ยอดหัวใจสูงสุด ❤️</option>
+          <option value="name">เรียงตาม: ชื่อไฟล์ (A-Z)</option>
+        </select>
+      </div>
+    </section>
+
+    <!-- แถบเลือกหมวดหมู่ (Albums จาก Google Drive) -->
+    <section id="albumChipsWrap" class="album-chips-wrap">
+      <div id="albumChips" class="album-chips" role="tablist" aria-label="หมวดหมู่ภาพ"></div>
+    </section>
+
+    <!-- แถบสรุปผลลัพธ์ -->
+    <div id="resultsSummary" class="results-summary hidden">
+      <span id="resultsCountText"></span>
+      <button id="resetFilterBtn" class="btn btn-sm btn-ghost hidden" type="button">ล้างตัวกรองทั้งหมด</button>
+    </div>
+
+    <!-- ตารางภาพ (ใช้ร่วมกันทั้งแท็บภาพทั้งหมด และแท็บติดดาว) -->
+    <section id="photoGridSection">
+      <div id="photoGrid" class="photo-grid"></div>
+    </section>
+
+    <!-- แท็บประวัติดาวน์โหลด -->
+    <section id="downloadsSection" class="history-section hidden">
+      <div class="section-header-row">
+        <div>
+          <h2 class="section-title">⬇️ ประวัติการดาวน์โหลดของคุณ</h2>
+          <p id="downloadsSubtitle" class="section-subtitle"></p>
+        </div>
+      </div>
+      <div id="downloadsList" class="history-list"></div>
+    </section>
+
+    <!-- แท็บประวัติการค้นหา -->
+    <section id="searchesSection" class="history-section hidden">
+      <div class="section-header-row">
+        <div>
+          <h2 class="section-title">🔍 ประวัติการค้นหาล่าสุด</h2>
+          <p class="section-subtitle">แตะที่คำค้นหาด้านล่างเพื่อกลับไปค้นหาภาพนั้นทันที</p>
+        </div>
+      </div>
+      <div id="searchesList" class="search-history-list"></div>
+    </section>
+  </main>
+
+  <footer class="gallery-footer">
+    <div class="container">
+      <p id="footerSiteTitle">Live Event Photo Gallery</p>
+    </div>
+  </footer>
+
+  <!-- ========================================================================
+       MODAL: กรอกเบอร์โทร Check-in / เข้าชมแบบ Guest
+       ======================================================================== -->
+  <div id="checkInModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="checkInTitle">
+    <div class="modal-box checkin-modal">
+      <div class="modal-header">
+        <div>
+          <h2 id="checkInTitle" class="modal-title">เข้าชมแกลเลอรีภาพถ่าย</h2>
+          <p id="checkInEventLabel" class="checkin-event-name"></p>
+        </div>
+        <button id="closeCheckInBtn" class="modal-close hidden" type="button" aria-label="ปิดหน้าต่าง">✕</button>
+      </div>
+
+      <form id="checkInForm" class="modal-body" novalidate>
+        <div id="currentPhoneNotice" class="current-phone-box hidden">
+          <span>กำลังใช้งานด้วยเบอร์: <strong id="currentPhoneDisplay"></strong></span>
+          <button id="switchToGuestBtn" class="btn btn-sm btn-ghost" type="button">สลับเป็น Guest</button>
+        </div>
+
+        <div class="form-group">
+          <label for="phoneInput" class="form-label">เบอร์โทรศัพท์ของคุณ</label>
+          <input
+            id="phoneInput"
+            class="form-control phone-input"
+            type="tel"
+            inputmode="numeric"
+            maxlength="12"
+            placeholder="เช่น 0812345678"
+            autocomplete="tel"
+          />
+          <div id="phoneError" class="phone-error hidden"></div>
+        </div>
+
+        <!-- ข้อความแจ้งความเป็นส่วนตัวตามสเปก -->
+        <div class="privacy-box">
+          <span class="privacy-icon" aria-hidden="true">🔒</span>
+          <p id="privacyNoticeText"></p>
+        </div>
+
+        <div class="checkin-actions">
+          <button id="submitPhoneBtn" class="btn btn-primary btn-lg btn-block" type="submit">
+            เข้าสู่แกลเลอรีด้วยเบอร์โทร
+          </button>
+          <div class="divider-text"><span>หรือ</span></div>
+          <button id="continueGuestBtn" class="btn btn-outline btn-block" type="button">
+            เข้าชมแบบ Guest (ไม่กรอกเบอร์)
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ========================================================================
+       LIGHTBOX: ดูภาพเต็มจอ + ปัดซ้ายขวา + กดหัวใจ/ดาว/ดาวน์โหลด
+       ======================================================================== -->
+  <div id="lightbox" class="lightbox hidden" role="dialog" aria-modal="true" aria-label="ดูภาพขนาดเต็ม">
+    <div class="lightbox-topbar">
+      <div class="lightbox-meta">
+        <span id="lbCounter" class="lb-counter">1 / 1</span>
+        <span id="lbAlbumBadge" class="badge badge-maroon">หมวดหมู่</span>
+        <span id="lbFileName" class="lb-filename"></span>
+      </div>
+      <button id="lbCloseBtn" class="lb-icon-btn" type="button" aria-label="ปิดภาพเต็มจอ">✕</button>
+    </div>
+
+    <div id="lbStage" class="lightbox-stage">
+      <button id="lbPrevBtn" class="lb-nav lb-prev" type="button" aria-label="ภาพก่อนหน้า">‹</button>
+      <div class="lb-image-wrap">
+        <div id="lbSpinner" class="spinner lb-spinner hidden"></div>
+        <img id="lbImage" class="lb-image" src="" alt="" referrerpolicy="no-referrer" />
+      </div>
+      <button id="lbNextBtn" class="lb-nav lb-next" type="button" aria-label="ภาพถัดไป">›</button>
+    </div>
+
+    <div class="lightbox-bottombar">
+      <button id="lbHeartBtn" class="btn lb-action-btn" type="button">
+        <span id="lbHeartIcon">🤍</span>
+        <span id="lbHeartText">ถูกใจ</span>
+        <strong id="lbHeartCount">0</strong>
+      </button>
+
+      <button id="lbStarBtn" class="btn lb-action-btn" type="button">
+        <span id="lbStarIcon">☆</span>
+        <span id="lbStarText">ติดดาว</span>
+      </button>
+
+      <button id="lbDownloadBtn" class="btn btn-primary lb-download-btn" type="button">
+        ⬇️ ดาวน์โหลดไฟล์เต็ม
+      </button>
+    </div>
+  </div>
+
+  <div id="toastContainer" class="toast-container"></div>
+
+  <script src="js/config.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/gallery.js"></script>
+</body>
+</html>
