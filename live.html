@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Live Display — Live Event Photo Gallery</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/theme.css" />
+  <link rel="stylesheet" href="css/live.css" />
+</head>
+<body class="live-body">
+  <div id="liveLayout" class="live-layout">
+    <!-- ======================================================================
+         ฝั่งซ้าย: พื้นที่สไลด์โชว์ภาพถ่ายหน้างาน + เลเยอร์ภาพ/หัวใจลอย
+         ====================================================================== -->
+    <main class="live-stage" id="liveStage">
+      <!-- พื้นหลังเบลอเปลี่ยนตามภาพปัจจุบัน (ช่วยให้ภาพแนวตั้งดูเต็มจอสวยงาม) -->
+      <div class="stage-bg-layer" id="stageBgA"></div>
+      <div class="stage-bg-layer" id="stageBgB"></div>
+      <div class="stage-vignette"></div>
+
+      <!-- สไลด์ภาพหลัก 2 ชั้นสลับกันทำ Crossfade + Ken Burns -->
+      <div class="slide-layer" id="slideLayerA">
+        <img id="slideImgA" class="slide-img" src="" alt="" referrerpolicy="no-referrer" />
+      </div>
+      <div class="slide-layer" id="slideLayerB">
+        <img id="slideImgB" class="slide-img" src="" alt="" referrerpolicy="no-referrer" />
+      </div>
+
+      <!-- หน้าจอรอภาพ / สถานะปิดงาน / ข้อผิดพลาด -->
+      <div id="stagePlaceholder" class="stage-placeholder">
+        <div class="placeholder-card">
+          <div id="placeholderIcon" class="placeholder-icon">📸</div>
+          <h2 id="placeholderTitle" class="placeholder-title">กำลังเชื่อมต่อจอแสดงผลหน้างาน...</h2>
+          <p id="placeholderDesc" class="placeholder-desc">กรุณารอสักครู่ ระบบกำลังดึงภาพล่าสุดจาก Google Drive</p>
+        </div>
+      </div>
+
+      <!-- แถบข้อมูลด้านบนของจอสไลด์ -->
+      <div class="stage-topbar">
+        <div class="live-pill">
+          <span class="live-dot"></span>
+          <span>LIVE GALLERY</span>
+        </div>
+        <div id="newPhotoBadge" class="new-photo-badge hidden">
+          ✨ ภาพใหม่เพิ่งเข้า!
+        </div>
+        <div id="slideAlbumPill" class="album-pill hidden"></div>
+      </div>
+
+      <!-- เลเยอร์สำหรับแสดงการ์ดภาพและหัวใจลอยเมื่อแขกกดหัวใจจากมือถือ -->
+      <div id="floatingLayer" class="floating-layer" aria-live="polite"></div>
+
+      <!-- แถบข้อมูลด้านล่างของจอสไลด์ -->
+      <div class="stage-bottombar">
+        <div class="slide-caption-box">
+          <div class="slide-caption-left">
+            <span id="slideCounter" class="slide-counter">0 / 0</span>
+            <span id="slideFileName" class="slide-filename">กำลังรอภาพถ่าย...</span>
+          </div>
+          <div id="slideHeartBadge" class="slide-heart-badge hidden">
+            ❤️ <span id="slideHeartCount">0</span>
+          </div>
+        </div>
+        <div class="slide-progress-track">
+          <div id="slideProgressBar" class="slide-progress-bar"></div>
+        </div>
+      </div>
+
+      <!-- แถบปุ่มควบคุมหน้าจอ (ซ่อนอัตโนมัติเมื่อไม่ได้ขยับเมาส์) -->
+      <div id="liveControls" class="live-controls">
+        <button id="btnPrevSlide" class="ctrl-btn" type="button" title="ภาพก่อนหน้า">⏮</button>
+        <button id="btnTogglePlay" class="ctrl-btn" type="button" title="หยุด/เล่นสไลด์">⏸</button>
+        <button id="btnNextSlide" class="ctrl-btn" type="button" title="ภาพถัดไป">⏭</button>
+        <span class="ctrl-divider"></span>
+        <button id="btnForceSync" class="ctrl-btn" type="button" title="ดึงภาพใหม่จาก Drive ทันที">🔄</button>
+        <button id="btnTestHeart" class="ctrl-btn" type="button" title="ทดสอบเอฟเฟกต์ภาพและหัวใจลอย">🧪 ทดสอบหัวใจลอย</button>
+        <button id="btnToggleSidebar" class="ctrl-btn" type="button" title="ซ่อน/แสดงแถบ QR">◫</button>
+        <button id="btnFullscreen" class="ctrl-btn ctrl-btn-primary" type="button" title="เปิดเต็มจอ (F)">⛶ เต็มจอ</button>
+      </div>
+    </main>
+
+    <!-- ======================================================================
+         ฝั่งขวา: แถบข้อมูลงาน + QR Code ประจำงาน (อัปเดตตาม Active Event อัตโนมัติ)
+         ====================================================================== -->
+    <aside id="liveSidebar" class="live-sidebar">
+      <div class="sidebar-header">
+        <div id="sidebarSiteTitle" class="sidebar-brand">LIVE EVENT PHOTO GALLERY</div>
+        <h1 id="sidebarEventName" class="sidebar-event-name">กำลังโหลดชื่องาน...</h1>
+        <p id="sidebarEventDate" class="sidebar-event-date"></p>
+      </div>
+
+      <div class="sidebar-body">
+        <div class="qr-card">
+          <div class="qr-badge">สแกนรับภาพถ่ายทันที</div>
+          <div id="qrBox" class="qr-box" aria-label="QR Code สำหรับเข้าชมและดาวน์โหลดภาพ"></div>
+          <p id="sidebarSubtitle" class="qr-subtitle">
+            สแกน QR Code เพื่อดูภาพ ดาวน์โหลด และกดหัวใจส่งขึ้นจอสดได้เลย!
+          </p>
+        </div>
+
+        <div class="live-steps">
+          <div class="live-step-item">
+            <span class="step-num">1</span>
+            <span>สแกน QR เข้าดูภาพถ่ายหน้างาน</span>
+          </div>
+          <div class="live-step-item">
+            <span class="step-num">2</span>
+            <span>กด <strong>❤️ หัวใจ</strong> ให้ภาพเด้งลอยขึ้นจอใหญ่</span>
+          </div>
+          <div class="live-step-item">
+            <span class="step-num">3</span>
+            <span>กด <strong>⭐ ติดดาว</strong> หรือโหลดไฟล์ชัดเก็บไว้ได้ทันที</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="sidebar-footer">
+        <div class="live-stat-box">
+          <div class="live-stat-value" id="statTotalPhotos">0</div>
+          <div class="live-stat-label">ภาพทั้งหมด</div>
+        </div>
+        <div class="live-stat-box">
+          <div class="live-stat-value" id="statTotalHearts">0</div>
+          <div class="live-stat-label">ยอดหัวใจ ❤️</div>
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <div id="toastContainer" class="toast-container"></div>
+
+  <!-- ไลบรารีสร้าง QR Code บนเบราว์เซอร์ -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <script src="js/config.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/live.js"></script>
+</body>
+</html>
