@@ -1,0 +1,642 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Admin Dashboard — Live Event Photo Gallery</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/theme.css" />
+  <link rel="stylesheet" href="css/admin.css" />
+</head>
+<body class="admin-body">
+  <!-- ========================================================================
+       1. หน้าเข้าสู่ระบบหลังบ้าน (Login Screen)
+       ======================================================================== -->
+  <section id="loginScreen" class="login-screen">
+    <div class="login-card">
+      <div class="login-brand">
+        <div class="login-icon">🛡️</div>
+        <h1 class="login-title">ระบบหลังบ้าน</h1>
+        <p class="login-subtitle">Live Event Photo Gallery — Admin &amp; Staff</p>
+      </div>
+
+      <form id="loginForm" class="login-form" novalidate>
+        <div class="form-group">
+          <label for="loginUsername" class="form-label">ชื่อผู้ใช้ (Username)</label>
+          <input
+            id="loginUsername"
+            class="form-control"
+            type="text"
+            placeholder="เช่น admin"
+            autocomplete="username"
+            required
+          />
+        </div>
+
+        <div class="form-group">
+          <label for="loginPassword" class="form-label">รหัสผ่าน (Password)</label>
+          <input
+            id="loginPassword"
+            class="form-control"
+            type="password"
+            placeholder="กรอกรหัสผ่าน"
+            autocomplete="current-password"
+            required
+          />
+        </div>
+
+        <div id="loginError" class="login-error hidden"></div>
+
+        <button id="loginSubmitBtn" class="btn btn-primary btn-lg btn-block" type="submit">
+          เข้าสู่ระบบหลังบ้าน
+        </button>
+      </form>
+
+      <div class="login-footer-links">
+        <a href="index.html" target="_blank">🖼️ เปิดหน้าแกลเลอรีลูกค้า</a>
+        <span>•</span>
+        <a href="live.html" target="_blank">📺 เปิดหน้าจอ Live</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- ========================================================================
+       2. พื้นที่ทำงานหลักของ Admin Dashboard
+       ======================================================================== -->
+  <div id="adminApp" class="admin-app hidden">
+    <!-- ฉากหลังเวลาเปิดเมนูบนมือถือ -->
+    <div id="sidebarOverlay" class="sidebar-overlay hidden"></div>
+
+    <!-- แถบเมนูด้านซ้าย -->
+    <aside id="adminSidebar" class="admin-sidebar">
+      <div class="admin-sidebar-top">
+        <div class="sidebar-logo">
+          <span class="sidebar-logo-icon">📸</span>
+          <div>
+            <div class="sidebar-logo-title">Event Gallery</div>
+            <div class="sidebar-logo-sub">Management Panel</div>
+          </div>
+        </div>
+        <button id="closeSidebarBtn" class="mobile-close-btn" type="button" aria-label="ปิดเมนู">✕</button>
+      </div>
+
+      <!-- ข้อมูลบัญชีที่ล็อกอินอยู่ -->
+      <div class="admin-profile-card">
+        <div class="admin-avatar" id="profileAvatar">A</div>
+        <div class="admin-profile-info">
+          <div class="admin-profile-name" id="profileName">-</div>
+          <span class="badge badge-maroon" id="profileRoleBadge">staff</span>
+        </div>
+      </div>
+
+      <!-- รายการเมนู -->
+      <nav class="admin-nav" aria-label="เมนูหลังบ้าน">
+        <button class="admin-nav-item active" data-section="dashboard" type="button">
+          <span>📊</span> ภาพรวม &amp; สถิติ
+        </button>
+        <button class="admin-nav-item" data-section="events" type="button">
+          <span>🎪</span> จัดการงานอีเวนต์
+        </button>
+        <button class="admin-nav-item" data-section="albums" type="button">
+          <span>📁</span> หมวดหมู่ภาพ (Drive)
+        </button>
+        <button class="admin-nav-item" data-section="liveqr" type="button">
+          <span>📺</span> ตั้งค่าจอ Live &amp; QR
+        </button>
+        <button class="admin-nav-item" data-section="logs" type="button">
+          <span>📋</span> ประวัติการใช้งาน (Logs)
+        </button>
+        <button class="admin-nav-item admin-only hidden" data-section="accounts" type="button">
+          <span>👥</span> จัดการบัญชี Admin/Staff
+        </button>
+      </nav>
+
+      <!-- ทางลัดด้านล่าง -->
+      <div class="admin-sidebar-bottom">
+        <a id="quickOpenGallery" class="sidebar-quick-link" href="index.html" target="_blank">
+          🖼️ เปิดหน้าลูกค้า
+        </a>
+        <a id="quickOpenLive" class="sidebar-quick-link" href="live.html" target="_blank">
+          📺 เปิดจอ Live หน้างาน
+        </a>
+        <button id="btnClearCacheSidebar" class="btn btn-sm btn-outline btn-block" type="button">
+          🔄 ล้างแคชภาพ Drive
+        </button>
+        <button id="btnLogout" class="btn btn-sm btn-ghost btn-block logout-btn" type="button">
+          🚪 ออกจากระบบ
+        </button>
+      </div>
+    </aside>
+
+    <!-- เนื้อหาหลักฝั่งขวา -->
+    <div class="admin-content-wrap">
+      <!-- Topbar -->
+      <header class="admin-topbar">
+        <div class="topbar-left">
+          <button id="openSidebarBtn" class="menu-toggle-btn" type="button" aria-label="เปิดเมนู">☰</button>
+          <div>
+            <h2 id="pageHeading" class="topbar-title">ภาพรวม &amp; สถิติ</h2>
+            <p id="activeEventBannerText" class="topbar-sub">กำลังโหลดข้อมูล...</p>
+          </div>
+        </div>
+
+        <div class="topbar-right">
+          <div class="event-picker-wrap">
+            <label for="globalEventSelect" class="event-picker-label">งานที่กำลังดู:</label>
+            <select id="globalEventSelect" class="form-select event-picker-select"></select>
+          </div>
+          <button id="btnRefreshAll" class="btn btn-sm btn-outline" type="button">🔄 รีเฟรช</button>
+        </div>
+      </header>
+
+      <main class="admin-main">
+        <!-- ==================================================================
+             TAB 1: DASHBOARD (ภาพรวม + Top 10 ภาพยอดนิยม)
+             ================================================================== -->
+        <section id="sec-dashboard" class="admin-section">
+          <div class="stats-grid">
+            <div class="stat-card">
+              <div class="stat-icon">👀</div>
+              <div class="stat-body">
+                <div class="stat-value" id="statUniqueVisitors">0</div>
+                <div class="stat-label">ผู้เข้าชมงานนี้ (คน)</div>
+              </div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-icon">📱</div>
+              <div class="stat-body">
+                <div class="stat-value" id="statRegisteredUsers">0</div>
+                <div class="stat-label">เบอร์ลงทะเบียนสะสมทั้งหมด</div>
+              </div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-icon">❤️</div>
+              <div class="stat-body">
+                <div class="stat-value" id="statTotalHearts">0</div>
+                <div class="stat-label">ยอดหัวใจในงานนี้</div>
+              </div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-icon">⭐</div>
+              <div class="stat-body">
+                <div class="stat-value" id="statTotalStars">0</div>
+                <div class="stat-label">ยอดติดดาวส่วนตัว</div>
+              </div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-icon">⬇️</div>
+              <div class="stat-body">
+                <div class="stat-value" id="statTotalDownloads">0</div>
+                <div class="stat-label">ยอดดาวน์โหลดภาพ</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- กล่องลิงก์ด่วนของงานที่เลือก -->
+          <div class="admin-card">
+            <div class="card-header-row">
+              <div>
+                <h3 class="card-title">🔗 ลิงก์ใช้งานด่วนสำหรับงานที่เลือก</h3>
+                <p class="card-sub">ใช้ส่งให้ลูกค้าหรือเปิดขึ้นจอทีวีหน้างาน</p>
+              </div>
+              <span id="dashEventStatusBadge" class="badge badge-maroon">-</span>
+            </div>
+            <div class="quick-links-grid">
+              <div class="copy-field-group">
+                <label class="form-label">ลิงก์แกลเลอรีลูกค้า (เฉพาะงานนี้)</label>
+                <div class="copy-input-row">
+                  <input id="dashGalleryUrl" class="form-control" type="text" readonly />
+                  <button class="btn btn-sm btn-primary" data-copy-target="dashGalleryUrl" type="button">คัดลอก</button>
+                </div>
+              </div>
+              <div class="copy-field-group">
+                <label class="form-label">ลิงก์หน้าจอ Live (เฉพาะงานนี้)</label>
+                <div class="copy-input-row">
+                  <input id="dashLiveUrl" class="form-control" type="text" readonly />
+                  <button class="btn btn-sm btn-outline" data-copy-target="dashLiveUrl" type="button">คัดลอก</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Top 10 ภาพยอดนิยม -->
+          <div class="admin-card">
+            <div class="card-header-row">
+              <div>
+                <h3 class="card-title">🏆 Top 10 ภาพยอดนิยม (ยอดหัวใจสูงสุด)</h3>
+                <p class="card-sub">จัดอันดับจากจำนวนแขกที่กด ❤️ ให้ภาพในงานที่เลือก</p>
+              </div>
+            </div>
+            <div id="topPhotosGrid" class="top-photos-grid"></div>
+          </div>
+        </section>
+
+        <!-- ==================================================================
+             TAB 2: EVENTS (จัดการหลายงาน — Multi-Event Hybrid)
+             ================================================================== -->
+        <section id="sec-events" class="admin-section hidden">
+          <div class="admin-card">
+            <div class="card-header-row">
+              <div>
+                <h3 class="card-title">🎪 รายการงานอีเวนต์ทั้งหมด</h3>
+                <p class="card-sub">
+                  กด <strong>"ตั้งเป็นงานหลัก"</strong> เพื่อให้ลิงก์หลักและหน้าจอ Live สลับไปแสดงภาพของงานนั้นทันทีโดยไม่ต้องแก้โค้ด
+                </p>
+              </div>
+              <button id="btnAddEvent" class="btn btn-primary" type="button">+ สร้างงานใหม่</button>
+            </div>
+
+            <div class="table-responsive">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>รหัสงาน</th>
+                    <th>ชื่องานอีเวนต์</th>
+                    <th>วันที่จัดงาน</th>
+                    <th>สถานะ</th>
+                    <th>จัดการ</th>
+                  </tr>
+                </thead>
+                <tbody id="eventsTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================================================================
+             TAB 3: ALBUMS (หมวดหมู่ภาพจาก Google Drive Folder ID)
+             ================================================================== -->
+        <section id="sec-albums" class="admin-section hidden">
+          <div class="admin-card">
+            <div class="card-header-row">
+              <div>
+                <h3 class="card-title">📁 หมวดหมู่ภาพจาก Google Drive</h3>
+                <p class="card-sub">
+                  เพิ่มโฟลเดอร์ Google Drive ทีละหมวดหมู่ (อย่าลืมแชร์โฟลเดอร์เป็น <em>"ทุกคนที่มีลิงก์ → ผู้มีสิทธิ์อ่าน"</em>)
+                </p>
+              </div>
+              <div class="header-btn-group">
+                <button id="btnClearCacheAlbums" class="btn btn-outline" type="button">🔄 ล้างแคช Drive</button>
+                <button id="btnAddAlbum" class="btn btn-primary" type="button">+ เพิ่มหมวดหมู่ภาพ</button>
+              </div>
+            </div>
+
+            <div class="table-responsive">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>ลำดับ</th>
+                    <th>ชื่อหมวดหมู่</th>
+                    <th>Google Drive Folder ID</th>
+                    <th>การแสดงผล</th>
+                    <th>จัดการ</th>
+                  </tr>
+                </thead>
+                <tbody id="albumsTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================================================================
+             TAB 4: LIVE CONFIG & PRINTABLE QR CODE STUDIO
+             ================================================================== -->
+        <section id="sec-liveqr" class="admin-section hidden">
+          <div class="two-col-grid">
+            <!-- ซ้าย: ตั้งค่าระบบและหน้าจอ Live -->
+            <div class="admin-card">
+              <div class="card-header-row">
+                <div>
+                  <h3 class="card-title">⚙️ ตั้งค่าเว็บไซต์และหน้าจอ Live</h3>
+                  <p class="card-sub">การตั้งค่าจะมีผลกับจอหน้างานอัตโนมัติในรอบอัปเดตถัดไป</p>
+                </div>
+              </div>
+
+              <form id="configForm">
+                <div class="form-group">
+                  <label for="cfgSiteTitle" class="form-label">ชื่อหลักเว็บไซต์ / แบรนด์ (แสดงบนหัวเว็บและจอ Live)</label>
+                  <input id="cfgSiteTitle" class="form-control" type="text" placeholder="เช่น Live Event Photo Gallery" />
+                </div>
+
+                <div class="form-group">
+                  <label for="cfgBaseUrl" class="form-label">URL หน้าหลักของเว็บ (สำหรับสร้าง QR Code)</label>
+                  <div class="copy-input-row">
+                    <input id="cfgBaseUrl" class="form-control" type="url" placeholder="https://username.github.io/event-photo-web" />
+                    <button id="btnAutoFillBaseUrl" class="btn btn-sm btn-outline" type="button">ใช้ URL ปัจจุบัน</button>
+                  </div>
+                  <span class="form-hint">ถ้าปล่อยว่างไว้ ระบบจะใช้ URL ที่เปิดหน้าเว็บอยู่โดยอัตโนมัติ</span>
+                </div>
+
+                <div class="form-row-2">
+                  <div class="form-group">
+                    <label for="cfgSlideInterval" class="form-label">เวลาสลับภาพสไลด์ (วินาที)</label>
+                    <input id="cfgSlideInterval" class="form-control" type="number" min="3" max="60" step="1" value="6" />
+                  </div>
+                  <div class="form-group">
+                    <label for="cfgHeartPoll" class="form-label">รอบเช็กหัวใจลอย (วินาที)</label>
+                    <input id="cfgHeartPoll" class="form-control" type="number" min="3" max="30" step="1" value="4" />
+                  </div>
+                </div>
+
+                <div class="form-row-2">
+                  <div class="form-group">
+                    <label for="cfgDriveCache" class="form-label">แคชรายชื่อภาพ Drive (วินาที)</label>
+                    <input id="cfgDriveCache" class="form-control" type="number" min="15" max="300" step="5" value="45" />
+                  </div>
+                  <div class="form-group">
+                    <label for="cfgFloatingHearts" class="form-label">เอฟเฟกต์ภาพ &amp; หัวใจลอยบนจอ Live</label>
+                    <select id="cfgFloatingHearts" class="form-select">
+                      <option value="TRUE">เปิดใช้งาน (แนะนำ)</option>
+                      <option value="FALSE">ปิดชั่วคราว</option>
+                    </select>
+                  </div>
+                </div>
+
+                <button id="btnSaveConfig" class="btn btn-primary btn-block" type="submit">
+                  💾 บันทึกการตั้งค่าทั้งหมด
+                </button>
+              </form>
+            </div>
+
+            <!-- ขวา: สร้างและดาวน์โหลด QR Code ตั้งโต๊ะ (PNG) -->
+            <div class="admin-card">
+              <div class="card-header-row">
+                <div>
+                  <h3 class="card-title">📱 สร้างและพิมพ์ป้าย QR Code</h3>
+                  <p class="card-sub">ดาวน์โหลดเป็นไฟล์ PNG ความละเอียดสูงสำหรับตั้งโต๊ะหรือวางหน้างาน</p>
+                </div>
+              </div>
+
+              <div class="qr-studio">
+                <div class="qr-preview-card">
+                  <div class="qr-preview-header">
+                    <div id="qrPreviewBrand" class="qr-preview-brand">LIVE EVENT PHOTO GALLERY</div>
+                    <div id="qrPreviewEventName" class="qr-preview-title">ชื่องานอีเวนต์</div>
+                  </div>
+                  <div id="adminQrBox" class="admin-qr-box"></div>
+                  <div id="qrPreviewSubtitle" class="qr-preview-sub">สแกน QR Code เพื่อดูภาพและดาวน์โหลด</div>
+                  <div id="qrPreviewUrl" class="qr-preview-url"></div>
+                </div>
+
+                <div class="qr-studio-actions">
+                  <button id="btnDownloadQrPng" class="btn btn-primary btn-block" type="button">
+                    ⬇️ ดาวน์โหลดป้าย QR Code (PNG ตั้งโต๊ะ)
+                  </button>
+                  <button id="btnCopyQrLink" class="btn btn-outline btn-block" type="button">
+                    📋 คัดลอกลิงก์ของ QR นี้
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================================================================
+             TAB 5: LOGS (ประวัติการใช้งาน + ล้างข้อมูลสำหรับ Admin)
+             ================================================================== -->
+        <section id="sec-logs" class="admin-section hidden">
+          <div class="admin-card">
+            <div class="card-header-row">
+              <div>
+                <h3 class="card-title">📋 ประวัติการใช้งานระบบ (Logs)</h3>
+                <p class="card-sub">บันทึกการเข้าเว็บด้วยเบอร์โทร, Guest, การค้นหา, กดหัวใจ, ติดดาว และดาวน์โหลด</p>
+              </div>
+              <button id="btnLoadLogs" class="btn btn-primary btn-sm" type="button">🔄 โหลด Log ล่าสุด</button>
+            </div>
+
+            <div class="logs-filter-bar">
+              <select id="logEventFilter" class="form-select"></select>
+              <select id="logActionFilter" class="form-select">
+                <option value="ALL">ทุกกิจกรรม</option>
+                <option value="LOGIN">เข้าใช้งานด้วยเบอร์ (LOGIN)</option>
+                <option value="GUEST">เข้าใช้งานแบบ Guest (GUEST)</option>
+                <option value="HEART">กดหัวใจ (HEART)</option>
+                <option value="UNHEART">ยกเลิกหัวใจ (UNHEART)</option>
+                <option value="STAR">ติดดาว (STAR)</option>
+                <option value="UNSTAR">ยกเลิกดาว (UNSTAR)</option>
+                <option value="DOWNLOAD">ดาวน์โหลดภาพ (DOWNLOAD)</option>
+                <option value="SEARCH">ค้นหาภาพ (SEARCH)</option>
+              </select>
+              <select id="logLimitFilter" class="form-select">
+                <option value="100">100 รายการล่าสุด</option>
+                <option value="200" selected>200 รายการล่าสุด</option>
+                <option value="500">500 รายการล่าสุด</option>
+              </select>
+            </div>
+
+            <div class="table-responsive">
+              <table class="data-table logs-table">
+                <thead>
+                  <tr>
+                    <th>วัน-เวลา</th>
+                    <th>งาน</th>
+                    <th>ผู้ใช้งาน</th>
+                    <th>กิจกรรม</th>
+                    <th>รายละเอียด / ชื่อไฟล์</th>
+                  </tr>
+                </thead>
+                <tbody id="logsTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- โซนล้างข้อมูล (แสดงเฉพาะสิทธิ์ Admin) -->
+          <div class="admin-card danger-card admin-only hidden">
+            <div class="card-header-row">
+              <div>
+                <h3 class="card-title danger-title">⚠️ พื้นที่จัดการข้อมูลขั้นสูง (เฉพาะ Admin)</h3>
+                <p class="card-sub">ล้างประวัติหรือรีเซ็ตข้อมูลตามตัวกรองงานที่เลือกด้านบน (ไม่สามารถกู้คืนได้)</p>
+              </div>
+            </div>
+            <div class="danger-actions">
+              <button class="btn btn-outline btn-sm" data-clear-target="logs" type="button">🗑️ ล้างเฉพาะ Logs</button>
+              <button class="btn btn-outline btn-sm" data-clear-target="hearts" type="button">💔 รีเซ็ตยอดหัวใจทั้งหมด</button>
+              <button class="btn btn-danger btn-sm" data-clear-target="all_event_data" type="button">🔥 ล้าง Logs + หัวใจ + ดาวทั้งหมด</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================================================================
+             TAB 6: ACCOUNTS (จัดการบัญชี Admin & Staff — เฉพาะ Admin)
+             ================================================================== -->
+        <section id="sec-accounts" class="admin-section hidden admin-only">
+          <div class="admin-card">
+            <div class="card-header-row">
+              <div>
+                <h3 class="card-title">👥 จัดการบัญชีผู้ดูแลระบบ (Admin &amp; Staff)</h3>
+                <p class="card-sub">
+                  <strong>Admin</strong> ทำได้ทุกอย่างรวมถึงจัดการบัญชีและล้างข้อมูล • <strong>Staff</strong> จัดการงาน โฟลเดอร์ จอ Live QR และดู Log ได้
+                </p>
+              </div>
+              <button id="btnAddAccount" class="btn btn-primary" type="button">+ เพิ่มบัญชีผู้ใช้</button>
+            </div>
+
+            <div class="table-responsive">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>ชื่อผู้ใช้ (Username)</th>
+                    <th>ชื่อที่แสดง</th>
+                    <th>สิทธิ์ (Role)</th>
+                    <th>สถานะ</th>
+                    <th>จัดการ</th>
+                  </tr>
+                </thead>
+                <tbody id="accountsTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- ========================================================================
+       MODAL 1: สร้าง / แก้ไขงานอีเวนต์
+       ======================================================================== -->
+  <div id="eventModal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3 id="eventModalTitle" class="modal-title">สร้างงานอีเวนต์ใหม่</h3>
+        <button class="modal-close" data-close-modal="eventModal" type="button">✕</button>
+      </div>
+      <form id="eventForm">
+        <div class="modal-body">
+          <input id="evFormId" type="hidden" />
+          <div class="form-group">
+            <label for="evFormName" class="form-label">ชื่องานอีเวนต์ *</label>
+            <input id="evFormName" class="form-control" type="text" placeholder="เช่น พิธีรับรางวัลประจำปี 2569" required />
+          </div>
+          <div class="form-group">
+            <label for="evFormDate" class="form-label">วันที่จัดงาน</label>
+            <input id="evFormDate" class="form-control" type="date" />
+          </div>
+          <div class="form-group">
+            <label for="evFormSubtitle" class="form-label">ข้อความเชิญชวนใต้ QR Code (หน้าจอ Live)</label>
+            <textarea id="evFormSubtitle" class="form-control" rows="2" placeholder="สแกน QR Code เพื่อดูภาพ ดาวน์โหลด และกดหัวใจส่งขึ้นจอสดได้เลย!"></textarea>
+          </div>
+          <div class="form-group">
+            <label for="evFormStatus" class="form-label">สถานะการเข้าถึง</label>
+            <select id="evFormStatus" class="form-select">
+              <option value="ACTIVE">ACTIVE — เปิดใช้งานปกติ</option>
+              <option value="ARCHIVE">ARCHIVE — เปิดให้ดูภาพย้อนหลังได้</option>
+              <option value="CLOSED">CLOSED — ปิดการเข้าถึงหน้าเว็บ</option>
+            </select>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button class="btn btn-ghost" data-close-modal="eventModal" type="button">ยกเลิก</button>
+          <button id="evFormSubmitBtn" class="btn btn-primary" type="submit">บันทึกข้อมูลงาน</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ========================================================================
+       MODAL 2: เพิ่ม / แก้ไขหมวดหมู่ภาพ (Google Drive Folder)
+       ======================================================================== -->
+  <div id="albumModal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3 id="albumModalTitle" class="modal-title">เพิ่มหมวดหมู่ภาพ (Google Drive)</h3>
+        <button class="modal-close" data-close-modal="albumModal" type="button">✕</button>
+      </div>
+      <form id="albumForm">
+        <div class="modal-body">
+          <input id="albFormId" type="hidden" />
+          <div class="form-group">
+            <label for="albFormEventId" class="form-label">สังกัดงานอีเวนต์ *</label>
+            <select id="albFormEventId" class="form-select" required></select>
+          </div>
+          <div class="form-group">
+            <label for="albFormName" class="form-label">ชื่อหมวดหมู่ *</label>
+            <input id="albFormName" class="form-control" type="text" placeholder="เช่น บรรยากาศหน้างาน, พิธีเปิด, ถ่ายรูปหมู่" required />
+          </div>
+          <div class="form-group">
+            <label for="albFormFolderId" class="form-label">Google Drive Folder ID หรือลิงก์โฟลเดอร์ *</label>
+            <input id="albFormFolderId" class="form-control" type="text" placeholder="วางลิงก์เต็ม https://drive.google.com/drive/folders/... ได้เลย" required />
+            <span class="form-hint">ระบบจะดึง Folder ID อัตโนมัติและตรวจสอบสิทธิ์เข้าถึงทันทีตอนกดบันทึก</span>
+          </div>
+          <div class="form-row-2">
+            <div class="form-group">
+              <label for="albFormOrder" class="form-label">ลำดับการแสดง</label>
+              <input id="albFormOrder" class="form-control" type="number" min="1" value="1" />
+            </div>
+            <div class="form-group">
+              <label for="albFormVisible" class="form-label">การแสดงผล</label>
+              <select id="albFormVisible" class="form-select">
+                <option value="true">แสดงบนหน้าเว็บ &amp; จอ Live</option>
+                <option value="false">ซ่อนไว้ชั่วคราว</option>
+              </select>
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button class="btn btn-ghost" data-close-modal="albumModal" type="button">ยกเลิก</button>
+          <button id="albFormSubmitBtn" class="btn btn-primary" type="submit">บันทึกหมวดหมู่</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ========================================================================
+       MODAL 3: เพิ่ม / แก้ไขบัญชี Admin & Staff
+       ======================================================================== -->
+  <div id="accountModal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3 id="accountModalTitle" class="modal-title">เพิ่มบัญชีผู้ใช้หลังบ้าน</h3>
+        <button class="modal-close" data-close-modal="accountModal" type="button">✕</button>
+      </div>
+      <form id="accountForm">
+        <div class="modal-body">
+          <input id="accFormIsEdit" type="hidden" value="0" />
+          <div class="form-group">
+            <label for="accFormUsername" class="form-label">ชื่อผู้ใช้ (Username) *</label>
+            <input id="accFormUsername" class="form-control" type="text" placeholder="ภาษาอังกฤษ/ตัวเลข 3-30 ตัว" required />
+          </div>
+          <div class="form-group">
+            <label for="accFormDisplayName" class="form-label">ชื่อที่แสดง *</label>
+            <input id="accFormDisplayName" class="form-control" type="text" placeholder="เช่น ช่างภาพทีม A" required />
+          </div>
+          <div class="form-group">
+            <label for="accFormPassword" class="form-label" id="accFormPasswordLabel">รหัสผ่าน *</label>
+            <input id="accFormPassword" class="form-control" type="password" placeholder="อย่างน้อย 4 ตัวอักษร" />
+            <span id="accFormPasswordHint" class="form-hint hidden">เว้นว่างไว้หากไม่ต้องการเปลี่ยนรหัสผ่านเดิม</span>
+          </div>
+          <div class="form-row-2">
+            <div class="form-group">
+              <label for="accFormRole" class="form-label">ระดับสิทธิ์ (Role)</label>
+              <select id="accFormRole" class="form-select">
+                <option value="staff">Staff (จัดการงาน/รูป/จอ Live/ดู Log)</option>
+                <option value="admin">Admin (สิทธิ์สูงสุดทำได้ทุกอย่าง)</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="accFormActive" class="form-label">สถานะบัญชี</label>
+              <select id="accFormActive" class="form-select">
+                <option value="true">เปิดใช้งาน</option>
+                <option value="false">ระงับการใช้งาน</option>
+              </select>
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button class="btn btn-ghost" data-close-modal="accountModal" type="button">ยกเลิก</button>
+          <button id="accFormSubmitBtn" class="btn btn-primary" type="submit">บันทึกบัญชี</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="toastContainer" class="toast-container"></div>
+
+  <!-- ไลบรารีสร้าง QR Code -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <script src="js/config.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/admin.js"></script>
+</body>
+</html>
